@@ -2,6 +2,7 @@ package com.mudita.chess.gameplay.design
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -41,7 +42,8 @@ private fun Content(board: BoardUi, onSquareClick: (PositionUi) -> Unit) {
     board.forEach { row ->
         Row {
             row.forEach { square ->
-                Square(square, onSquareClick)
+                // An eighth of the width each, not a fixed size: the board fills wider screens too.
+                Square(square, onSquareClick, Modifier.weight(1f).aspectRatio(1f))
             }
         }
     }
