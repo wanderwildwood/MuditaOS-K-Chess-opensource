@@ -107,7 +107,7 @@ private fun OptionsMenuScreen(
                 isSwitchedOn = uiState.isMoveSuggestionsOn,
                 onSwitchToggle = { uiEvent(MoveSuggestionsSwitchToggled) }
             )
-            SwitchOption(
+            if (DarkMode.ownSwitch(context)) SwitchOption(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 4.dp, end = 12.dp, bottom = 16.dp),
