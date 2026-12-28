@@ -62,7 +62,6 @@ import com.mudita.mmd.components.buttons.ButtonMMD
 import com.mudita.mmd.components.buttons.OutlinedButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.switcher.SwitchMMD
-import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 import com.mudita.mmd.white
 import com.mudita.chess.frontitude.R as RFrontitude
 
