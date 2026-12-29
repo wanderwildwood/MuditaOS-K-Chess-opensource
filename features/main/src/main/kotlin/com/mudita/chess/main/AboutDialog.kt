@@ -33,6 +33,7 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
             AboutSection(stringResource(RFrontitude.string.privacy_rights_title), stringResource(RFrontitude.string.privacy_rights)),
             AboutSection(stringResource(RFrontitude.string.privacy_basis_title), stringResource(RFrontitude.string.privacy_basis)),
             AboutSection(null, stringResource(RFrontitude.string.privacy_kept)),
+            AboutSection(null, stringResource(RFrontitude.string.privacy_home)),
             AboutSection(
                 stringResource(RFrontitude.string.chess_about_terms_title),
                 stringResource(RFrontitude.string.chess_about_terms),
