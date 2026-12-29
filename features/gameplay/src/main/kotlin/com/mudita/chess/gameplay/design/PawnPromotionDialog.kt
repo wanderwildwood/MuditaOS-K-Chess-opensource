@@ -64,7 +64,7 @@ internal fun PawnPromotionDialog(
                         .clickable { selectedOptionIndex = index }
                 ) {
                     Piece(piece = option, modifier = Modifier.size(34.dp).keepColors().background(Color.White)) // its own color on a white tile in dark mode
-                    if (selectedOptionIndex == index) PieceSelector(isWhite = false, Modifier.size(44.dp))
+                    if (selectedOptionIndex == index) PieceSelector(haloed = false, Modifier.size(44.dp))
                 }
             }
         }
