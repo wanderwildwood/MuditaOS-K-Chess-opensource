@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -78,6 +80,12 @@ internal fun OptionsMenuInternal(
     }
 }
 
+/**
+ * Between a heading and its buttons. With one player and the Dark mode row the page is as tall as
+ * the Kompakt's screen, and at 16 dp the Play button lost the foot of its word.
+ */
+private val HeadingGap = 10.dp
+
 @Composable
 private fun OptionsMenuScreen(
     uiState: OptionsMenuUiState,
@@ -94,42 +102,48 @@ private fun OptionsMenuScreen(
                 .padding(contentPadding)
                 .padding(top = 16.dp, bottom = 16.dp)
         ) {
-            GameMode(
-                isTwoPlayerMode = uiState.isTwoPlayerMode,
-                uiEvent = uiEvent
-            )
-            SwitchOption(
+            // The options scroll if larger text ever makes them too tall; Play keeps its whole height.
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 12.dp, bottom = 16.dp),
-                text = stringResource(id = RFrontitude.string.chess_gamepausemenu_toggle_button_movesuggestions),
-                textStyle = AppTypography900.titleMedium,
-                isSwitchedOn = uiState.isMoveSuggestionsOn,
-                onSwitchToggle = { uiEvent(MoveSuggestionsSwitchToggled) }
-            )
-            if (DarkMode.ownSwitch(context)) SwitchOption(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 12.dp, bottom = 16.dp),
-                text = stringResource(id = R.string.settings_dark),
-                textStyle = AppTypography900.titleMedium,
-                isSwitchedOn = DarkMode.on,
-                onSwitchToggle = { DarkMode.set(context, it) }
-            )
-            if (uiState.isTwoPlayerMode) {
-                ClockOptions(uiState, uiEvent)
-            } else {
-                PlayerColor(
-                    isWhiteSelected = uiState.isWhiteSelected,
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                GameMode(
+                    isTwoPlayerMode = uiState.isTwoPlayerMode,
                     uiEvent = uiEvent
                 )
-                DifficultyLevel(
-                    difficultyLevelStep = uiState.difficultyLevelStep,
-                    difficultyLevelLabel = uiState.difficultyLevelLabel,
-                    uiEvent = uiEvent
+                SwitchOption(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 12.dp, bottom = 16.dp),
+                    text = stringResource(id = RFrontitude.string.chess_gamepausemenu_toggle_button_movesuggestions),
+                    textStyle = AppTypography900.titleMedium,
+                    isSwitchedOn = uiState.isMoveSuggestionsOn,
+                    onSwitchToggle = { uiEvent(MoveSuggestionsSwitchToggled) }
                 )
+                if (DarkMode.ownSwitch(context)) SwitchOption(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 12.dp, bottom = 16.dp),
+                    text = stringResource(id = R.string.settings_dark),
+                    textStyle = AppTypography900.titleMedium,
+                    isSwitchedOn = DarkMode.on,
+                    onSwitchToggle = { DarkMode.set(context, it) }
+                )
+                if (uiState.isTwoPlayerMode) {
+                    ClockOptions(uiState, uiEvent)
+                } else {
+                    PlayerColor(
+                        isWhiteSelected = uiState.isWhiteSelected,
+                        uiEvent = uiEvent
+                    )
+                    DifficultyLevel(
+                        difficultyLevelStep = uiState.difficultyLevelStep,
+                        difficultyLevelLabel = uiState.difficultyLevelLabel,
+                        uiEvent = uiEvent
+                    )
+                }
             }
-            Spacer(modifier = Modifier.weight(1f))
             AppPrimaryButton(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,7 +174,7 @@ private fun GameMode(
             text = stringResource(id = RFrontitude.string.chess_optionsmenu_label_gamemode),
             style = AppTypography900.titleMedium
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(HeadingGap))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -199,7 +213,7 @@ private fun PlayerColor(
             ),
             style = AppTypography900.titleMedium
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(HeadingGap))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -245,7 +259,7 @@ private fun DifficultyLevel(
         ),
         style = AppTypography900.titleMedium
     )
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(HeadingGap))
     DifficultyLevelBar(
         modifier = Modifier
             .fillMaxWidth()
