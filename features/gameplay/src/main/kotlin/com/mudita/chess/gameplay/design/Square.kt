@@ -54,11 +54,16 @@ internal fun Square(
         contentAlignment = Alignment.Center
     ) {
         if (square.isLastMove) {
-            // A frame set in from the edge, with white on both sides of it on a hatched square.
+            // A frame set in from the edge, with white on both sides of it on a hatched square. Two
+            // boxes, because a border is drawn over what it holds: in one, the white hid the black.
             Box(
                 Modifier
                     .matchParentSize()
                     .border(LAST_MOVE_INSET + LAST_MOVE_STROKE + LAST_MOVE_CLEARANCE, appColorWhite)
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
                     .padding(LAST_MOVE_INSET)
                     .border(LAST_MOVE_STROKE, appColorBlack)
             )
