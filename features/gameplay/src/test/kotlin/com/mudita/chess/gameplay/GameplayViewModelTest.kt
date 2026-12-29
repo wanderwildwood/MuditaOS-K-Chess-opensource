@@ -79,6 +79,7 @@ import com.mudita.chess.gameplay.fixtures.neverReturningCoroutine
 import com.mudita.chess.gameplay.fixtures.replace
 import com.mudita.chess.gameplay.game.GameFactory
 import com.mudita.chess.gameplay.model.EndgameUi
+import com.mudita.chess.gameplay.model.GameEndActionsUi
 import com.mudita.chess.gameplay.model.GameplayDialogType
 import com.mudita.chess.gameplay.model.GameplayDialogType.GAME_MENU
 import com.mudita.chess.gameplay.model.GameplayDialogUi
@@ -131,6 +132,12 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import com.mudita.chess.frontitude.R as RFrontitude
 import com.mudita.chess.ui.model.PositionUi as Ui
+
+/** What the game menu offers against the computer once a move has been played. */
+private val END_ACTIONS_AGAINST_COMPUTER = GameEndActionsUi(
+    resignResId = RFrontitude.string.chess_gamemenu_button_resign,
+    drawResId = RFrontitude.string.chess_gamemenu_button_offerdraw
+)
 
 @ExtendWith(MainDispatcherExtension::class)
 internal class GameplayViewModelTest {
@@ -400,7 +407,7 @@ internal class GameplayViewModelTest {
                     isSelected = false
                 ),
                 isConfirmMoveButtonVisible = false,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
@@ -434,7 +441,7 @@ internal class GameplayViewModelTest {
                 isGameMovesButtonVisible = true,
                 isUndoMoveButtonVisible = true,
                 isConfirmMoveButtonVisible = false,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
@@ -463,7 +470,7 @@ internal class GameplayViewModelTest {
                     isSelected = false
                 ),
                 isConfirmMoveButtonVisible = false,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
@@ -496,7 +503,7 @@ internal class GameplayViewModelTest {
                 isGameMovesButtonVisible = true,
                 isConfirmMoveButtonVisible = false,
                 isUndoMoveButtonVisible = true,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
@@ -539,7 +546,7 @@ internal class GameplayViewModelTest {
                 isGameMovesButtonVisible = true,
                 isConfirmMoveButtonVisible = false,
                 isUndoMoveButtonVisible = true,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
@@ -576,7 +583,7 @@ internal class GameplayViewModelTest {
                 isGameMovesButtonVisible = true,
                 isConfirmMoveButtonVisible = false,
                 isUndoMoveButtonVisible = true,
-                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true)
+                dialog = GameMenuDialogUi(isMoveSuggestionsOn = true, endActions = END_ACTIONS_AGAINST_COMPUTER)
             )
         )
         coVerify(exactly = 0) {
