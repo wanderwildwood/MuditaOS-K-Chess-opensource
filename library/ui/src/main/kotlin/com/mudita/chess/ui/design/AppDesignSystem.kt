@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -48,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -183,12 +185,13 @@ fun AppArmedSecondaryButton(
     text: String,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    attributes: AppButtonAttributes = AppButtonAttributes()
+    attributes: AppButtonAttributes = AppButtonAttributes(),
+    armedText: String = stringResource(RFrontitude.string.chess_common_button_tapagain, text)
 ) {
     var isArmed by rememberArmedFlag()
     AppSecondaryButton(
         modifier = modifier,
-        text = if (isArmed) stringResource(RFrontitude.string.chess_common_button_tapagain, text) else text,
+        text = if (isArmed) armedText else text,
         attributes = attributes.copy(isLabelShrunkToFit = true),
         onClick = {
             if (isArmed) {
@@ -208,12 +211,17 @@ private fun ButtonLabel(text: String, attributes: AppButtonAttributes) {
     val style = attributes.textStyle ?: MaterialTheme.typography.labelLarge
     if (attributes.isLabelShrunkToFit) {
         val largest = if (style.fontSize.isSpecified && style.fontSize.value >= MIN_LABEL_SP) style.fontSize else MIN_LABEL_SP.sp
-        BasicText(
-            text = text,
-            style = style.merge(color = LocalContentColor.current),
-            maxLines = 2,
-            autoSize = TextAutoSize.StepBased(minFontSize = MIN_LABEL_SP.sp, maxFontSize = largest)
-        )
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            // One line if the label fits it at the smallest size; only a longer one takes a second.
+            val width = measurer.measure(text, style.copy(fontSize = MIN_LABEL_SP.sp), maxLines = 1, softWrap = false).size.width
+            BasicText(
+                text = text,
+                style = style.merge(color = LocalContentColor.current, textAlign = TextAlign.Center),
+                maxLines = if (width <= constraints.maxWidth) 1 else 2,
+                autoSize = TextAutoSize.StepBased(minFontSize = MIN_LABEL_SP.sp, maxFontSize = largest)
+            )
+        }
     } else {
         Text(text = text, style = style)
     }

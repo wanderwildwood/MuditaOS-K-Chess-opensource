@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Remis: zu wenig Material für ein Matt</string>
     <string name="chess_endingscreen_draw_stalemate">Remis: Patt</string>
     <string name="chess_engine_unavailable">Dieses Telefon kann den Computergegner nicht ausführen. Zu zweit spielen geht weiterhin.</string>
+    <string name="chess_endingscreen_youwon">Du hast gewonnen</string>
+    <string name="chess_endingscreen_youlost">Du hast verloren</string>
 </resources>

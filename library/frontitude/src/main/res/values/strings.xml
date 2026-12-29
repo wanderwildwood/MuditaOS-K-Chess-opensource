@@ -65,7 +65,7 @@
 
     <!-- About, opened by the i at the top right of the first screen. %1$s is the version, e.g. "1.3.10" -->
     <string name="chess_about_title" translatable="false">Chess+ %1$s</string>
-    <string name="chess_about_what" tools:ignore="MissingTranslation">Mudita\'s own Chess for the Kompakt, with a second player added: two people at one board, passing the phone between moves.</string>
+    <string name="chess_about_what" tools:ignore="MissingTranslation">Mudita\'s own Chess for the Kompakt, with a second player added: two people at one board, passing the phone between moves. Chess+ is an unofficial fork, not affiliated with Mudita.</string>
     <string name="chess_about_licence" translatable="false">GNU General Public License v3</string>
     <string name="chess_about_engine" translatable="false">Fairy-Stockfish 14 — © the Stockfish developers and Fabian Fichter, same license</string>
     <string name="chess_about_feed_the_llamas" tools:ignore="MissingTranslation">Feed the llamas</string>
@@ -104,7 +104,27 @@
     <string name="chess_endingscreen_time_blackwins" tools:ignore="MissingTranslation">Black wins on time</string>
     <!-- Time ran out, but the other player has nothing left except the king -->
     <string name="chess_endingscreen_time_draw" tools:ignore="MissingTranslation">Draw: out of time against a lone king</string>
+    <!-- The result of a game against the computer -->
+    <string name="chess_endingscreen_youwon">You won</string>
+    <string name="chess_endingscreen_youlost">You lost</string>
+    <!-- A game ended by word: resigning, or a draw both agree to -->
+    <string name="chess_endingscreen_resigned_you" tools:ignore="MissingTranslation">You resigned</string>
+    <string name="chess_endingscreen_resigned_white" tools:ignore="MissingTranslation">White resigned</string>
+    <string name="chess_endingscreen_resigned_black" tools:ignore="MissingTranslation">Black resigned</string>
+    <string name="chess_endingscreen_draw_agreed" tools:ignore="MissingTranslation">Draw by agreement</string>
+    <string name="chess_gamemenu_button_resign" tools:ignore="MissingTranslation">Resign</string>
+    <string name="chess_gamemenu_button_whiteresigns" tools:ignore="MissingTranslation">White resigns</string>
+    <string name="chess_gamemenu_button_blackresigns" tools:ignore="MissingTranslation">Black resigns</string>
+    <string name="chess_gamemenu_button_offerdraw" tools:ignore="MissingTranslation">Offer a draw</string>
+    <string name="chess_gamemenu_button_agreedraw" tools:ignore="MissingTranslation">Agree a draw</string>
+    <string name="chess_gamemenu_label_drawdeclined" tools:ignore="MissingTranslation">The computer declined a draw</string>
+    <string name="chess_statistics_button_clearall_armed" tools:ignore="MissingTranslation">Can\'t be undone — tap again</string>
+    <!-- What a screen reader says of a square, after its name and piece, e.g. "e4, White pawn, last move" -->
+    <string name="chess_cd_square_empty" tools:ignore="MissingTranslation">empty</string>
+    <string name="chess_cd_square_marked" tools:ignore="MissingTranslation">marked</string>
+    <string name="chess_cd_square_lastmove" tools:ignore="MissingTranslation">last move</string>
     <!-- The clock of a two-player game, on the options screen -->
+    <string name="chess_optionsmenu_clock_note" tools:ignore="MissingTranslation">White\'s first move is not timed and adds no seconds. The clock starts after it.</string>
     <string name="chess_optionsmenu_clock" tools:ignore="MissingTranslation">Clock</string>
     <string name="chess_optionsmenu_clock_each" tools:ignore="MissingTranslation">Time each</string>
     <string name="chess_optionsmenu_clock_minutes" tools:ignore="MissingTranslation">%1$d min</string>
@@ -135,5 +155,9 @@
     <string name="privacy_contact" tools:ignore="MissingTranslation">Write to email@wanderthe.dev, about your data or anything else.</string>
     <string name="privacy_rights_title" tools:ignore="MissingTranslation">Your rights</string>
     <string name="privacy_rights" tools:ignore="MissingTranslation">Under the GDPR you can ask to see the data held about you, to have it corrected or deleted, to limit or object to its use, to take a copy with you, to withdraw consent, and to complain to a data protection authority. Since the app keeps what it stores only on your phone, you can do most of this yourself: clear your statistics in the app, clear the app\'s data in Android\'s settings, or uninstall the app.</string>
+    <string name="privacy_basis_title" tools:ignore="MissingTranslation">Legal basis and how long data is kept</string>
+    <string name="privacy_basis" tools:ignore="MissingTranslation">The app gives the developer no personal data, so the developer needs no legal basis for it under the GDPR. What the app does on this phone, it does for you and for your own use.</string>
+    <string name="privacy_kept" tools:ignore="MissingTranslation">What the app keeps on this phone stays until you delete it, clear the app\'s data in Android\'s settings or uninstall the app. Anything saved, shared or synced outside the app stays there until it is removed there.</string>
+    <string name="legal_updated" tools:ignore="MissingTranslation">Last updated 29 December 2026.</string>
     <!-- /shared-about -->
 </resources>

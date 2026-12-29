@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Patta: pezzi insufficienti per dare matto</string>
     <string name="chess_endingscreen_draw_stalemate">Patta: stallo</string>
     <string name="chess_engine_unavailable">Questo telefono non può avviare il giocatore computer. La modalità a due giocatori funziona ancora.</string>
+    <string name="chess_endingscreen_youwon">Hai vinto</string>
+    <string name="chess_endingscreen_youlost">Hai perso</string>
 </resources>

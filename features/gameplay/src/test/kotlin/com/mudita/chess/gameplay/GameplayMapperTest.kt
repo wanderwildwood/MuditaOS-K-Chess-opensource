@@ -69,8 +69,8 @@ import com.mudita.chess.gameplay.fixtures.replace
 import com.mudita.chess.gameplay.fixtures.withCheckInfo
 import com.mudita.chess.gameplay.game.CheckInfo
 import com.mudita.chess.gameplay.game.ChessBoardState
-import com.mudita.chess.gameplay.game.GameStatus.BLACK_WON
 import com.mudita.chess.gameplay.game.DrawReason
+import com.mudita.chess.gameplay.game.GameStatus.BLACK_WON
 import com.mudita.chess.gameplay.game.GameStatus.DRAW
 import com.mudita.chess.gameplay.game.GameStatus.STARTED
 import com.mudita.chess.gameplay.game.GameStatus.STOPPED
@@ -91,11 +91,11 @@ import com.mudita.chess.ui.model.PieceUi
 import com.mudita.chess.ui.model.PositionUi
 import io.mockk.every
 import io.mockk.mockk
+import java.util.stream.Stream
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.util.stream.Stream
 import com.mudita.chess.frontitude.R as RFrontitude
 import com.mudita.chess.ui.model.PositionUi as Ui
 
@@ -427,6 +427,24 @@ internal class GameplayMapperTest {
         val result = tested.toEndgameUi(WHITE_WON, DrawReason.REPETITION)
 
         assertThat(result).isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_whitewins))
+    }
+
+    @Test
+    fun `toEndgameUi tells a player against the computer whether they won`() {
+        assertThat(tested.toEndgameUi(WHITE_WON, playerSide = Side.WHITE))
+            .isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_youwon))
+        assertThat(tested.toEndgameUi(BLACK_WON, playerSide = Side.WHITE))
+            .isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_youlost))
+        assertThat(tested.toEndgameUi(BLACK_WON, playerSide = Side.BLACK))
+            .isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_youwon))
+        assertThat(tested.toEndgameUi(WHITE_WON, playerSide = Side.BLACK))
+            .isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_youlost))
+    }
+
+    @Test
+    fun `there is nothing to resign before the first move`() {
+        assertThat(tested.toEndActions(Side.WHITE, movesPlayed = 0, isTwoPlayerMode = true, isDrawDeclined = false)).isNull()
+        assertThat(tested.toEndActions(Side.WHITE, movesPlayed = 0, isTwoPlayerMode = false, isDrawDeclined = false)).isNull()
     }
 
     @Test

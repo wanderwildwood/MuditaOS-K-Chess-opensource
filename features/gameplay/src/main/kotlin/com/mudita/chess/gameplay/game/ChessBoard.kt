@@ -5,6 +5,7 @@ import com.github.bhlangonijr.chesslib.Bitboard
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.MoveBackup
 import com.github.bhlangonijr.chesslib.Piece
+import com.github.bhlangonijr.chesslib.PieceType
 import com.github.bhlangonijr.chesslib.PieceType.KING
 import com.github.bhlangonijr.chesslib.Side
 import com.github.bhlangonijr.chesslib.Side.BLACK
@@ -12,13 +13,13 @@ import com.github.bhlangonijr.chesslib.Side.WHITE
 import com.github.bhlangonijr.chesslib.Square
 import com.github.bhlangonijr.chesslib.game.GameContext
 import com.github.bhlangonijr.chesslib.move.Move
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import logcat.logcat
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 
 @Suppress("TooManyFunctions")
 internal class ChessBoard(
@@ -59,7 +60,7 @@ internal class ChessBoard(
     private var isLastMoveManualConfirmationRequired = false
     private var isPromotionManualConfirmationRequired = false
     private var checkInfo: CheckInfo? = null
-    private var outOfTime: Side? = null
+    private var isEndedOffTheBoard = false
 
     private val _state = MutableStateFlow(
         ChessBoardState(
@@ -95,9 +96,9 @@ internal class ChessBoard(
     val isEndgame: Boolean
         get() = lock.withLock { isMate || isDraw }
 
-    /** The game is over: by a rule of the board, or because a player's time ran out. */
+    /** The game is over: by a rule of the board, on time, or because the players ended it. */
     val isDecided: Boolean
-        get() = lock.withLock { isEndgame || outOfTime != null }
+        get() = lock.withLock { isEndgame || isEndedOffTheBoard }
 
     val isMate: Boolean
         get() = lock.withLock { isLastMoveConfirmed && board.isMated }
@@ -200,16 +201,16 @@ internal class ChessBoard(
     }
 
     /**
-     * Ends the game because [side] has no time left. A move put on the board but not confirmed was
-     * not played in time, so it goes back.
+     * Ends the game where it stands: a player has no time left, resigned, or both agreed a draw.
+     * A move put on the board but not confirmed was not played, so it goes back.
      */
-    fun endOnTime(side: Side) = lock.withLock {
+    fun endOffTheBoard() = lock.withLock {
         if (!isLastMoveConfirmed) {
             board.undoMove()
             isLastMoveConfirmed = true
             isLastMoveManualConfirmationRequired = false
         }
-        outOfTime = side
+        isEndedOffTheBoard = true
         isPromotionManualConfirmationRequired = false
         highlighted = emptySet()
         checkInfo = evaluateCheckInfo(checkAcknowledgeRequired = false)
@@ -219,6 +220,19 @@ internal class ChessBoard(
     /** Only the king is left, so there is nothing to give checkmate with. */
     fun hasOnlyKing(side: Side): Boolean = lock.withLock {
         board.getBitboard(side) == board.getBitboard(Piece.make(side, KING))
+    }
+
+    /** What [side] has on the board besides the king, in pawns: 9, 5, 3, 3 and 1. */
+    fun material(side: Side): Int = lock.withLock {
+        squares.map(board::getPiece).filter { it != Piece.NONE && it.pieceSide == side }.sumOf {
+            when (it.pieceType) {
+                PieceType.QUEEN -> 9
+                PieceType.ROOK -> 5
+                PieceType.BISHOP, PieceType.KNIGHT -> 3
+                PieceType.PAWN -> 1
+                else -> 0
+            }.toInt()
+        }
     }
 
     fun clearCheckAcknowledgeRequired() = lock.withLock {
@@ -232,8 +246,6 @@ internal class ChessBoard(
                 logcat { "There is no move to undo" }
                 return
             }
-            outOfTime = null
-
             if (!isLastMoveConfirmed) {
                 undoUnconfirmedMove()
                 // Between two people that was the undo: the opponent's move before it stays.

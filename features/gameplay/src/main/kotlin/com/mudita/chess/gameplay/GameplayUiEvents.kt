@@ -5,6 +5,7 @@ import com.mudita.chess.gameplay.GameplayUiEvent.BackButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ConfirmMoveButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ConfirmPawnPromotionClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.DialogDismissRequested
+import com.mudita.chess.gameplay.GameplayUiEvent.DrawButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.EndgameMainMenuButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.EndgameNewGameButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.EndgameUndoButtonClicked
@@ -13,6 +14,7 @@ import com.mudita.chess.gameplay.GameplayUiEvent.GameMovesButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.MoveSuggestionsSwitchToggled
 import com.mudita.chess.gameplay.GameplayUiEvent.NewGameButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.PauseButtonClicked
+import com.mudita.chess.gameplay.GameplayUiEvent.ResignButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ResumeButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.SavedGameDiscardClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.SavedGameStartNewClicked
@@ -84,6 +86,12 @@ internal class GameplayUiEvents {
 
     val newGameClicks = events
         .filterIsInstance<NewGameButtonClicked>()
+
+    val resignClicks = events
+        .filterIsInstance<ResignButtonClicked>()
+
+    val drawClicks = events
+        .filterIsInstance<DrawButtonClicked>()
 
     val exitGameClicks = events
         .filterIsInstance<ExitButtonClicked>()

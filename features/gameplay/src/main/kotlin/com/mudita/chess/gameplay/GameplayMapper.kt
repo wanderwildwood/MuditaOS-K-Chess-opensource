@@ -8,9 +8,10 @@ import com.github.bhlangonijr.chesslib.Side.BLACK
 import com.github.bhlangonijr.chesslib.Side.WHITE
 import com.github.bhlangonijr.chesslib.Square
 import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createCheckInfoDialog
-import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createPawnPromotionDialogFor
 import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createEndgameFor
 import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createEndgameOnTimeFor
+import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createPawnPromotionDialogFor
+import com.mudita.chess.gameplay.GameplayMapper.DialogsMapping.createResignedFor
 import com.mudita.chess.gameplay.GameplayMapper.PieceMapping.toDomain
 import com.mudita.chess.gameplay.GameplayMapper.PieceMapping.toUi
 import com.mudita.chess.gameplay.GameplayMapper.PieceTypeMapping.toDomain
@@ -21,6 +22,7 @@ import com.mudita.chess.gameplay.game.CheckInfo
 import com.mudita.chess.gameplay.game.ChessBoard.Companion.BOARD_SIZE
 import com.mudita.chess.gameplay.game.ChessBoardState
 import com.mudita.chess.gameplay.game.DrawReason
+import com.mudita.chess.gameplay.game.GameEnding
 import com.mudita.chess.gameplay.game.GameStatus
 import com.mudita.chess.gameplay.game.GameStatus.BLACK_WON
 import com.mudita.chess.gameplay.game.GameStatus.DRAW
@@ -28,6 +30,7 @@ import com.mudita.chess.gameplay.game.GameStatus.STARTED
 import com.mudita.chess.gameplay.game.GameStatus.STOPPED
 import com.mudita.chess.gameplay.game.GameStatus.WHITE_WON
 import com.mudita.chess.gameplay.model.EndgameUi
+import com.mudita.chess.gameplay.model.GameEndActionsUi
 import com.mudita.chess.gameplay.model.GameplayDialogUi
 import com.mudita.chess.gameplay.model.GameplayDialogUi.CheckInfoDialogUi
 import com.mudita.chess.gameplay.model.GameplayDialogUi.GameMenuDialogUi
@@ -97,10 +100,11 @@ internal class GameplayMapper {
         sideToMove: Side,
         isMoveSuggestionsOn: Boolean,
         isPromotionManualConfirmationRequired: Boolean,
-        checkInfo: CheckInfo?
+        checkInfo: CheckInfo?,
+        endActions: GameEndActionsUi? = null
     ): GameplayDialogUi? =
         when (status) {
-            STOPPED -> GameMenuDialogUi(isMoveSuggestionsOn)
+            STOPPED -> GameMenuDialogUi(isMoveSuggestionsOn, endActions)
 
             STARTED -> when {
                 isPromotionManualConfirmationRequired ->
@@ -115,8 +119,51 @@ internal class GameplayMapper {
             else -> null
         }
 
-    fun toEndgameUi(status: GameStatus, drawReason: DrawReason? = null, isOnTime: Boolean = false): EndgameUi? =
-        if (isOnTime) createEndgameOnTimeFor(status) else createEndgameFor(status, drawReason)
+    /**
+     * The result line. [playerSide] is the person's side in a game against the computer, which is
+     * told to them ("You lost"); between two people it is null, and the winner's color is named.
+     */
+    fun toEndgameUi(
+        status: GameStatus,
+        drawReason: DrawReason? = null,
+        ending: GameEnding? = null,
+        playerSide: Side? = null
+    ): EndgameUi? = when (ending) {
+        GameEnding.ON_TIME -> createEndgameOnTimeFor(status)
+        GameEnding.RESIGNED -> createResignedFor(status, playerSide)
+        GameEnding.DRAW_AGREED -> EndgameUi(RFrontitude.string.chess_endingscreen_draw_agreed)
+        null -> createEndgameFor(status, drawReason, playerSide)
+    }
+
+    /**
+     * Resign and draw as the menu offers them, or null before the first move, when there is no
+     * game to give up. Between two people it is the one to move who resigns.
+     */
+    fun toEndActions(
+        sideToMove: Side,
+        movesPlayed: Int,
+        isTwoPlayerMode: Boolean,
+        isDrawDeclined: Boolean
+    ): GameEndActionsUi? = when {
+        movesPlayed == 0 -> null
+        isTwoPlayerMode -> GameEndActionsUi(
+            resignResId = if (sideToMove == WHITE) {
+                RFrontitude.string.chess_gamemenu_button_whiteresigns
+            } else {
+                RFrontitude.string.chess_gamemenu_button_blackresigns
+            },
+            drawResId = RFrontitude.string.chess_gamemenu_button_agreedraw
+        )
+        else -> GameEndActionsUi(
+            resignResId = RFrontitude.string.chess_gamemenu_button_resign,
+            drawResId = if (isDrawDeclined) {
+                RFrontitude.string.chess_gamemenu_label_drawdeclined
+            } else {
+                RFrontitude.string.chess_gamemenu_button_offerdraw
+            },
+            isDrawDeclined = isDrawDeclined
+        )
+    }
 
     fun toSquare(positionUi: PositionUi) = positionUi.toDomain()
 
@@ -148,11 +195,29 @@ internal class GameplayMapper {
             return kingUi?.let { CheckInfoDialogUi(it, attackedBy) }
         }
 
-        fun createEndgameFor(status: GameStatus, drawReason: DrawReason?): EndgameUi? = when (status) {
-            WHITE_WON -> EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_whitewins)
-            BLACK_WON -> EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_blackwins)
+        fun createEndgameFor(status: GameStatus, drawReason: DrawReason?, playerSide: Side?): EndgameUi? = when (status) {
+            WHITE_WON -> EndgameUi(
+                when (playerSide) {
+                    null -> RFrontitude.string.chess_endingscreen_dialog_h1_whitewins
+                    WHITE -> RFrontitude.string.chess_endingscreen_youwon
+                    BLACK -> RFrontitude.string.chess_endingscreen_youlost
+                }
+            )
+            BLACK_WON -> EndgameUi(
+                when (playerSide) {
+                    null -> RFrontitude.string.chess_endingscreen_dialog_h1_blackwins
+                    WHITE -> RFrontitude.string.chess_endingscreen_youlost
+                    BLACK -> RFrontitude.string.chess_endingscreen_youwon
+                }
+            )
             DRAW -> EndgameUi(drawResultResId(drawReason))
             else -> null
+        }
+
+        fun createResignedFor(status: GameStatus, playerSide: Side?): EndgameUi? = when {
+            playerSide != null -> EndgameUi(RFrontitude.string.chess_endingscreen_resigned_you)
+            status == WHITE_WON -> EndgameUi(RFrontitude.string.chess_endingscreen_resigned_black)
+            else -> EndgameUi(RFrontitude.string.chess_endingscreen_resigned_white)
         }
 
         fun createEndgameOnTimeFor(status: GameStatus): EndgameUi? = when (status) {

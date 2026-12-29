@@ -11,10 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mudita.chess.ui.R
+import com.mudita.chess.ui.design.AppTheme
 import com.mudita.chess.ui.model.PieceTypeUi
 import com.mudita.chess.ui.model.PieceTypeUi.BISHOP
 import com.mudita.chess.ui.model.PieceTypeUi.KING
@@ -22,7 +24,6 @@ import com.mudita.chess.ui.model.PieceTypeUi.KNIGHT
 import com.mudita.chess.ui.model.PieceTypeUi.PAWN
 import com.mudita.chess.ui.model.PieceTypeUi.QUEEN
 import com.mudita.chess.ui.model.PieceTypeUi.ROOK
-import com.mudita.chess.ui.design.AppTheme
 import com.mudita.chess.ui.model.PieceUi
 
 @Composable
@@ -34,16 +35,8 @@ fun Piece(
     val painter = painterResource(id = getPieceResId(piece))
     Box(modifier = modifier.size(32.dp)) {
         if (haloed) {
-            // The piece's own silhouette in white, one dp out in every direction: a solid rim that
-            // keeps a black piece readable on a black square.
-            HALO_OFFSETS.forEach { (x, y) ->
-                Image(
-                    modifier = Modifier.size(32.dp).offset(x.dp, y.dp),
-                    painter = painter,
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(Color.White)
-                )
-            }
+            // Clear ground around the piece on a hatched square, so it looks as it does on a white one.
+            Halo(painter, Modifier.size(32.dp))
         }
         Image(
             modifier = Modifier.size(32.dp),
@@ -53,15 +46,26 @@ fun Piece(
     }
 }
 
+/** The silhouette of [painter] in white, two dp out in every direction. */
+@Composable
+fun Halo(painter: Painter, modifier: Modifier = Modifier) = HALO_OFFSETS.forEach { (x, y) ->
+    Image(
+        modifier = modifier.offset(x.dp, y.dp),
+        painter = painter,
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(Color.White)
+    )
+}
+
 private val HALO_OFFSETS = listOf(
-    -1 to -1,
-    0 to -1,
-    1 to -1,
-    -1 to 0,
-    1 to 0,
-    -1 to 1,
-    0 to 1,
-    1 to 1
+    -1.5f to -1.5f,
+    0f to -2f,
+    1.5f to -1.5f,
+    -2f to 0f,
+    2f to 0f,
+    -1.5f to 1.5f,
+    0f to 2f,
+    1.5f to 1.5f
 )
 
 @Composable

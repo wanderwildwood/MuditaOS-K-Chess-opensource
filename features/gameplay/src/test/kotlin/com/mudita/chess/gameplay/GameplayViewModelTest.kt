@@ -3,6 +3,7 @@ package com.mudita.chess.gameplay
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.navOptions
 import app.cash.turbine.test
+import com.github.bhlangonijr.chesslib.Side
 import com.github.bhlangonijr.chesslib.Side.WHITE
 import com.github.bhlangonijr.chesslib.Square.A1
 import com.github.bhlangonijr.chesslib.Square.A2
@@ -38,6 +39,8 @@ import com.github.bhlangonijr.chesslib.move.Move
 import com.google.common.truth.Truth.assertThat
 import com.mudita.chess.coroutines.Dispatchers
 import com.mudita.chess.coroutines.MainDispatcherExtension
+import com.mudita.chess.engine.ChessEngine
+import com.mudita.chess.engine.EngineUnavailableException
 import com.mudita.chess.gameoptions.model.DifficultyLevel
 import com.mudita.chess.gameoptions.model.GameOptions
 import com.mudita.chess.gameoptions.usecase.GetGameOptionsUseCase
@@ -74,8 +77,10 @@ import com.mudita.chess.gameplay.fixtures.get
 import com.mudita.chess.gameplay.fixtures.lastMove
 import com.mudita.chess.gameplay.fixtures.neverReturningCoroutine
 import com.mudita.chess.gameplay.fixtures.replace
-import com.mudita.chess.gameplay.model.GameplayDialogType.GAME_MENU
+import com.mudita.chess.gameplay.game.GameFactory
 import com.mudita.chess.gameplay.model.EndgameUi
+import com.mudita.chess.gameplay.model.GameplayDialogType
+import com.mudita.chess.gameplay.model.GameplayDialogType.GAME_MENU
 import com.mudita.chess.gameplay.model.GameplayDialogUi
 import com.mudita.chess.gameplay.model.GameplayDialogUi.GameMenuDialogUi
 import com.mudita.chess.gameplay.model.GameplayDialogUi.LoadingDialogUi
@@ -107,10 +112,6 @@ import com.mudita.chess.ui.model.PieceTypeUi.PAWN
 import com.mudita.chess.ui.model.PieceTypeUi.QUEEN
 import com.mudita.chess.ui.model.PieceTypeUi.ROOK
 import com.mudita.chess.ui.model.PieceUi
-import com.mudita.chess.engine.ChessEngine
-import com.mudita.chess.engine.EngineUnavailableException
-import com.mudita.chess.gameplay.game.GameFactory
-import com.mudita.chess.gameplay.model.GameplayDialogType
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -118,6 +119,7 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import java.util.stream.Stream
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -127,7 +129,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
-import java.util.stream.Stream
 import com.mudita.chess.frontitude.R as RFrontitude
 import com.mudita.chess.ui.model.PositionUi as Ui
 
@@ -1414,6 +1415,48 @@ internal class GameplayViewModelTest {
     }
 
     @Test
+    fun `resigning against the computer is recorded once as a loss and cannot be undone`() = runTest {
+        every { args.value } returns GameplayRoute(isPlayerWhite = true)
+        coEvery { getGameOptionsUseCase() } returns Result.success(gameOptions)
+        testGame.playedMoves = listOf(Move(E2, E4), Move(E7, E5))
+
+        tested.handleUiEvent(GameplayUiEvent.PauseButtonClicked)
+        tested.handleUiEvent(GameplayUiEvent.ResignButtonClicked)
+
+        assertThat(tested.state.endgame).isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_resigned_you))
+        assertThat(tested.state.isUndoMoveButtonVisible).isFalse()
+        tested.handleUiEvent(EndgameMainMenuButtonClicked)
+        tested.navActions.test { verifyNavigatedToMain(awaitItem()) }
+        coVerify(exactly = 1) { addToGameStatisticsUseCase(type = LOST, isWhitePlayer = true) }
+        coVerify(exactly = 1) { removeCurrentGameUseCase() }
+    }
+
+    @Test
+    fun `the computer declines an early draw and the menu says so`() = runTest {
+        every { args.value } returns GameplayRoute(isPlayerWhite = true)
+        testGame.playedMoves = listOf(Move(E2, E4), Move(E7, E5))
+
+        tested.handleUiEvent(GameplayUiEvent.PauseButtonClicked)
+        tested.handleUiEvent(GameplayUiEvent.DrawButtonClicked)
+
+        assertThat(tested.state.endgame).isNull()
+        assertThat((tested.state.dialog as GameMenuDialogUi).endActions?.isDrawDeclined).isTrue()
+        coVerify(exactly = 0) { addToGameStatisticsUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `the computer agrees to a draw late in an even game`() = runTest {
+        every { args.value } returns GameplayRoute(isPlayerWhite = true)
+        testGame.playedMoves = lateEvenGame()
+
+        tested.handleUiEvent(GameplayUiEvent.PauseButtonClicked)
+        tested.handleUiEvent(GameplayUiEvent.DrawButtonClicked)
+
+        assertThat(tested.state.endgame).isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_draw_agreed))
+        coVerify(exactly = 1) { addToGameStatisticsUseCase(type = DRAW, isWhitePlayer = true) }
+    }
+
+    @Test
     fun `EndgameUndoButtonClicked takes the game back out of its endgame`() = runTest {
         every { args.value } returns GameplayRoute(isPlayerWhite = true)
         // Moves actually played, rather than a position loaded from a FEN: undo needs history
@@ -1733,12 +1776,23 @@ internal class GameplayViewModelTest {
         ))
     }
 
+    /** Every pawn one step, then the pieces behind them: forty moves and nothing taken. */
+    private fun lateEvenGame(): List<Move> {
+        val files = "abcdefgh"
+        val pawns = files.flatMap { listOf("${it}2${it}3", "${it}7${it}6") }
+        val pieces = listOf(
+            "b1d2", "b8d7", "a1a2", "a8a7", "a2b2", "a7b7", "b2b1", "b7b8", "b1a1", "b8a8", "f1g2", "f8g7",
+            "a1a2", "a8a7", "a2b2", "a7b7", "b2b1", "b7b8", "b1a1", "b8a8", "c1b2", "c8b7", "a1b1", "a8b8"
+        )
+        return (pawns + pieces).mapIndexed { i, move -> Move(move, if (i % 2 == 0) WHITE else Side.BLACK) }
+    }
+
     companion object {
         @JvmStatic
         fun provideInitEndgameParameters(): Stream<Arguments> =
             Stream.of(
-                Arguments.of(WHITE_PARTICIPANT_WON_FEN, EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_whitewins)),
-                Arguments.of(BLACK_PARTICIPANT_WON_FEN, EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_blackwins)),
+                Arguments.of(WHITE_PARTICIPANT_WON_FEN, EndgameUi(RFrontitude.string.chess_endingscreen_youwon)),
+                Arguments.of(BLACK_PARTICIPANT_WON_FEN, EndgameUi(RFrontitude.string.chess_endingscreen_youlost)),
                 Arguments.of(STALEMATE_FEN, EndgameUi(RFrontitude.string.chess_endingscreen_draw_stalemate)),
             )
 
@@ -1749,25 +1803,25 @@ internal class GameplayViewModelTest {
                     WHITE_PARTICIPANT_WON_FEN,
                     true,
                     WON,
-                    EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_whitewins)
+                    EndgameUi(RFrontitude.string.chess_endingscreen_youwon)
                 ),
                 Arguments.of(
                     WHITE_PARTICIPANT_WON_FEN,
                     false,
                     LOST,
-                    EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_whitewins)
+                    EndgameUi(RFrontitude.string.chess_endingscreen_youlost)
                 ),
                 Arguments.of(
                     BLACK_PARTICIPANT_WON_FEN,
                     true,
                     LOST,
-                    EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_blackwins)
+                    EndgameUi(RFrontitude.string.chess_endingscreen_youlost)
                 ),
                 Arguments.of(
                     BLACK_PARTICIPANT_WON_FEN,
                     false,
                     WON,
-                    EndgameUi(RFrontitude.string.chess_endingscreen_dialog_h1_blackwins)
+                    EndgameUi(RFrontitude.string.chess_endingscreen_youwon)
                 ),
                 Arguments.of(STALEMATE_FEN, true, DRAW, EndgameUi(RFrontitude.string.chess_endingscreen_draw_stalemate)),
                 Arguments.of(STALEMATE_FEN, false, DRAW, EndgameUi(RFrontitude.string.chess_endingscreen_draw_stalemate)),

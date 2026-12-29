@@ -12,15 +12,18 @@ import com.mudita.chess.gameoptions.usecase.GetGameOptionsUseCase
 import com.mudita.chess.gameoptions.usecase.SaveGameOptionsUseCase
 import com.mudita.chess.gameplay.GameplayUiEvent.AppMinimized
 import com.mudita.chess.gameplay.GameplayUiEvent.ConfirmMoveButtonClicked
+import com.mudita.chess.gameplay.GameplayUiEvent.DrawButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.EndgameUndoButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.MoveSuggestionsSwitchToggled
 import com.mudita.chess.gameplay.GameplayUiEvent.PauseButtonClicked
+import com.mudita.chess.gameplay.GameplayUiEvent.ResignButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ResumeButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.SquareClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.UndoMoveButtonClicked
 import com.mudita.chess.gameplay.fixtures.TestGame
 import com.mudita.chess.gameplay.game.ChessBoard
 import com.mudita.chess.gameplay.model.EndgameUi
+import com.mudita.chess.gameplay.model.GameplayDialogUi.GameMenuDialogUi
 import com.mudita.chess.games.clock.ClockTimes
 import com.mudita.chess.games.clock.SavedClock
 import com.mudita.chess.games.usecase.GetCurrentGameMovesUseCase
@@ -234,38 +237,50 @@ internal class GameplayClockTest {
     }
 
     @Test
-    fun `undo after a loss on time takes the game up again`() = runTest {
+    fun `a loss on time cannot be undone`() = runTest {
         val game = game()
         move(game, Ui.E2, Ui.E4)
-        pass(10_000)
         move(game, Ui.E7, Ui.E5)
         pass(300_000)
+        val lost = game.state
+        assertThat(lost.isUndoMoveButtonVisible).isFalse()
+
         game.handleUiEvent(EndgameUndoButtonClicked)
         runCurrent()
 
-        assertThat(game.state.endgame).isNull()
-        assertThat(game.clocks()).isEqualTo("5:00" to "5:00")
-        move(game, Ui.D7, Ui.D5)
-        assertThat(game.pieceAt(Ui.D5)).isEqualTo(PieceUi(PAWN, isWhite = false))
-        pass(3_000)
-        assertThat(game.clocks()).isEqualTo("4:57" to "5:02")
+        assertThat(game.state).isEqualTo(lost)
+        assertThat(game.clocks()).isEqualTo("0:00" to "5:02")
     }
 
     @Test
-    fun `undo after a move that was lifted when the time ran out does not trip`() = runTest {
+    fun `the player to move resigns, and both times stay`() = runTest {
         val game = game()
         move(game, Ui.E2, Ui.E4)
-        game.handleUiEvent(SquareClicked(Ui.E7))
-        game.handleUiEvent(SquareClicked(Ui.E5))
-        pass(300_000)
-        game.handleUiEvent(EndgameUndoButtonClicked)
+        pass(10_000)
+        game.handleUiEvent(PauseButtonClicked)
         runCurrent()
-        move(game, Ui.D2, Ui.D4)
-        move(game, Ui.D7, Ui.D5)
+        assertThat((game.state.dialog as GameMenuDialogUi).endActions?.resignResId)
+            .isEqualTo(RFrontitude.string.chess_gamemenu_button_blackresigns)
+        game.handleUiEvent(ResignButtonClicked)
+        runCurrent()
 
-        assertThat(game.pieceAt(Ui.E2)).isEqualTo(PieceUi(PAWN, isWhite = true))
-        assertThat(game.pieceAt(Ui.D4)).isEqualTo(PieceUi(PAWN, isWhite = true))
-        assertThat(game.pieceAt(Ui.D5)).isEqualTo(PieceUi(PAWN, isWhite = false))
+        assertThat(game.state.endgame).isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_resigned_black))
+        assertThat(game.state.dialog).isNull()
+        assertThat(game.state.isUndoMoveButtonVisible).isFalse()
+        assertThat(game.clocks()).isEqualTo("5:00" to "4:50")
+        pass(5_000)
+        assertThat(game.clocks()).isEqualTo("5:00" to "4:50")
+    }
+
+    @Test
+    fun `two players agree a draw`() = runTest {
+        val game = game()
+        move(game, Ui.E2, Ui.E4)
+        game.handleUiEvent(PauseButtonClicked)
+        game.handleUiEvent(DrawButtonClicked)
+        runCurrent()
+
+        assertThat(game.state.endgame).isEqualTo(EndgameUi(RFrontitude.string.chess_endingscreen_draw_agreed))
     }
 
     @Test

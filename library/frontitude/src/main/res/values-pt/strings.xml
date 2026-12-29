@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Empate: peças insuficientes para dar mate</string>
     <string name="chess_endingscreen_draw_stalemate">Empate: afogamento</string>
     <string name="chess_engine_unavailable">Este telefone não consegue executar o jogador do computador. O modo de dois jogadores continua a funcionar.</string>
+    <string name="chess_endingscreen_youwon">Ganhou</string>
+    <string name="chess_endingscreen_youlost">Perdeu</string>
 </resources>

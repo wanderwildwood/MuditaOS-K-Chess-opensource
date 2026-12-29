@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Nulle : pas assez de pièces pour mater</string>
     <string name="chess_endingscreen_draw_stalemate">Nulle : pat</string>
     <string name="chess_engine_unavailable">Ce téléphone ne peut pas lancer l’adversaire ordinateur. Le mode à deux joueurs fonctionne toujours.</string>
+    <string name="chess_endingscreen_youwon">Vous avez gagné</string>
+    <string name="chess_endingscreen_youlost">Vous avez perdu</string>
 </resources>

@@ -7,9 +7,11 @@ import androidx.compose.ui.res.stringResource
 import com.mudita.chess.gameplay.GameplayUiEvent
 import com.mudita.chess.gameplay.GameplayUiEvent.ConfirmPawnPromotionClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.DialogDismissRequested
+import com.mudita.chess.gameplay.GameplayUiEvent.DrawButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ExitButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.MoveSuggestionsSwitchToggled
 import com.mudita.chess.gameplay.GameplayUiEvent.NewGameButtonClicked
+import com.mudita.chess.gameplay.GameplayUiEvent.ResignButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.ResumeButtonClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.SavedGameDiscardClicked
 import com.mudita.chess.gameplay.GameplayUiEvent.SavedGameStartNewClicked
@@ -26,11 +28,11 @@ import com.mudita.chess.gameplay.model.GameplayDialogUi.SavedGameUnreadableDialo
 import com.mudita.chess.ui.KompaktPreview
 import com.mudita.chess.ui.R
 import com.mudita.chess.ui.compontent.DialogHost
+import com.mudita.chess.ui.design.AppTheme
 import com.mudita.chess.ui.model.PieceTypeUi.BISHOP
 import com.mudita.chess.ui.model.PieceTypeUi.KNIGHT
 import com.mudita.chess.ui.model.PieceTypeUi.QUEEN
 import com.mudita.chess.ui.model.PieceTypeUi.ROOK
-import com.mudita.chess.ui.design.AppTheme
 import com.mudita.chess.ui.model.PieceUi
 
 @Composable
@@ -54,6 +56,9 @@ internal fun GameplayDialog(
                 onResumeClick = { uiEvent(ResumeButtonClicked) },
                 onNewGameClick = { uiEvent(NewGameButtonClicked) },
                 onExitClick = { uiEvent(ExitButtonClicked) },
+                endActions = dialog.endActions,
+                onResignClick = { uiEvent(ResignButtonClicked) },
+                onDrawClick = { uiEvent(DrawButtonClicked) },
                 onMoveSuggestionsSwitchToggle = { uiEvent(MoveSuggestionsSwitchToggled(on = it)) }
             )
 

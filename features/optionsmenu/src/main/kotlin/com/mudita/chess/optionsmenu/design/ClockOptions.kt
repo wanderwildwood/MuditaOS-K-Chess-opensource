@@ -57,6 +57,11 @@ internal fun ClockOptions(uiState: OptionsMenuUiState, uiEvent: (OptionsMenuUiEv
                 onMinus = { uiEvent(ClockIncrementMinusClicked) },
                 onPlus = { uiEvent(ClockIncrementPlusClicked) }
             )
+            Text(
+                modifier = Modifier.padding(top = 8.dp),
+                text = stringResource(RFrontitude.string.chess_optionsmenu_clock_note),
+                style = AppTypography500.labelSmall
+            )
         }
     }
 }

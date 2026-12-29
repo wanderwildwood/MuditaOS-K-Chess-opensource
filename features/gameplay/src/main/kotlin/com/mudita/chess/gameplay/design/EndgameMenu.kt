@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -21,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.mudita.chess.frontitude.R as RFrontitude
 import com.mudita.chess.gameplay.model.EndgameUi
+import com.mudita.chess.gameplay.model.ParticipantUi
 import com.mudita.chess.ui.R
 import com.mudita.chess.ui.design.AppButtonAttributes
 import com.mudita.chess.ui.design.AppIconButton
@@ -32,6 +34,7 @@ import com.mudita.chess.ui.design.AppTheme
 import com.mudita.chess.ui.design.AppTypography900
 import com.mudita.chess.ui.design.HouseTypeFloor
 import com.mudita.chess.ui.design.appColorWhite
+import com.mudita.chess.frontitude.R as RFrontitude
 
 /**
  * What a finished game shows, in the strip where the game controls normally live.
@@ -55,7 +58,7 @@ internal fun EndgameMenu(
     // a game ends as it had while the game was being played.
     val buttonAttributes = AppButtonAttributes(
         height = 48.dp,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         cornerRadius = 8.dp,
         textStyle = AppTypography900.labelSmall,
         isLabelShrunkToFit = true
@@ -85,8 +88,8 @@ internal fun EndgameMenu(
         }
         // Undo sits hard left where the in-play undo button is, and the actions that end this
         // game sit right where Confirm move does. Nothing moves position when a game finishes.
-        // The two share what Undo leaves, and shrink their labels rather than wrap them in the
-        // fixed-height strip ("Menu principale" and "Nueva partida" at a large font size).
+        // The two share what Undo leaves. The icon buttons are narrower here than in play, and the
+        // labels shrink, so that "Main menu" and "New game" each keep to one line.
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -125,7 +128,7 @@ private fun EndgameIconButton(
             ),
             shape = RoundedCornerShape(8.dp)
         ),
-        touchAreaPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        touchAreaPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
         iconResId = iconResId,
         contentDescription = contentDescription,
         onClick = onClick
@@ -139,25 +142,38 @@ private fun EndgameIconButton(
  * game is still an answer to that question - whereas "WHITE" next to a board nobody can move on
  * is not. Same height and weight as the indicator it stands in for, minus the dashed frame, which
  * means "to move" and would be a lie here.
+ *
+ * In a game with a clock it keeps the [participant]'s time where it was, so both times can still
+ * be read after the game.
  */
 @Composable
 internal fun EndgameResult(
     endgame: EndgameUi,
+    participant: ParticipantUi,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier.height(50.dp),
-        contentAlignment = Alignment.Center
+    Row(
+        modifier = modifier
+            .height(50.dp)
+            .then(if (participant.clock == null) Modifier else Modifier.padding(horizontal = 12.dp)),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (participant.clock != null) {
+            ParticipantIcon(participant)
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         // One line, shrinking to fit: the strip is a fixed height, so a long translation such as
         // "ZWART HEEFT GEWONNEN!" would otherwise wrap and lose its second line.
         val style = AppTypography900.displaySmall
         BasicText(
+            modifier = if (participant.clock == null) Modifier else Modifier.weight(1f),
             text = stringResource(id = endgame.resultResId),
             style = style.merge(color = LocalContentColor.current),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = HouseTypeFloor, maxFontSize = style.fontSize)
         )
+        participant.clock?.let { ParticipantClock(it) }
     }
 }
 

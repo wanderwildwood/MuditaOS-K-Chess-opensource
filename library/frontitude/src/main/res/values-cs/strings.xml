@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Remíza: málo figur na mat</string>
     <string name="chess_endingscreen_draw_stalemate">Remíza: pat</string>
     <string name="chess_engine_unavailable">Tento telefon neumí spustit počítačového hráče. Hra ve dvou funguje dál.</string>
+    <string name="chess_endingscreen_youwon">Výhra</string>
+    <string name="chess_endingscreen_youlost">Prohra</string>
 </resources>

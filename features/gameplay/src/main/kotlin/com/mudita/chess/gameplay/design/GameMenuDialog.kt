@@ -1,8 +1,10 @@
 package com.mudita.chess.gameplay.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,20 +19,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mudita.chess.gameplay.model.GameEndActionsUi
 import com.mudita.chess.ui.compontent.SwitchOption
+import com.mudita.chess.ui.design.AppArmedSecondaryButton
 import com.mudita.chess.ui.design.AppButtonAttributes
 import com.mudita.chess.ui.design.AppPrimaryButton
-import com.mudita.chess.ui.design.AppArmedSecondaryButton
 import com.mudita.chess.ui.design.AppTheme
+import com.mudita.chess.ui.design.AppTypography500
 import com.mudita.chess.ui.design.AppTypography900
 import com.mudita.chess.frontitude.R as RFrontitude
 
 @Composable
-fun GameMenuDialog(
+internal fun GameMenuDialog(
     isMoveSuggestionsOn: Boolean,
     onResumeClick: () -> Unit,
     onNewGameClick: () -> Unit,
     onExitClick: () -> Unit,
+    endActions: GameEndActionsUi?,
+    onResignClick: () -> Unit,
+    onDrawClick: () -> Unit,
     onMoveSuggestionsSwitchToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -52,6 +59,9 @@ fun GameMenuDialog(
                 onResumeClick = onResumeClick,
                 onNewGameClick = onNewGameClick,
                 onExitClick = onExitClick,
+                endActions = endActions,
+                onResignClick = onResignClick,
+                onDrawClick = onDrawClick,
                 onMoveSuggestionsSwitchToggle = onMoveSuggestionsSwitchToggle
             )
         }
@@ -64,6 +74,9 @@ private fun Content(
     onResumeClick: () -> Unit,
     onNewGameClick: () -> Unit,
     onExitClick: () -> Unit,
+    endActions: GameEndActionsUi?,
+    onResignClick: () -> Unit,
+    onDrawClick: () -> Unit,
     onMoveSuggestionsSwitchToggle: (Boolean) -> Unit
 ) {
     Spacer(modifier = Modifier.height(20.dp))
@@ -74,6 +87,9 @@ private fun Content(
         onResumeClick = onResumeClick,
         onNewGameClick = onNewGameClick,
         onExitClick = onExitClick,
+        endActions = endActions,
+        onResignClick = onResignClick,
+        onDrawClick = onDrawClick,
         onMoveSuggestionsSwitchToggle = onMoveSuggestionsSwitchToggle
     )
 }
@@ -93,6 +109,9 @@ private fun Options(
     onResumeClick: () -> Unit,
     onNewGameClick: () -> Unit,
     onExitClick: () -> Unit,
+    endActions: GameEndActionsUi?,
+    onResignClick: () -> Unit,
+    onDrawClick: () -> Unit,
     onMoveSuggestionsSwitchToggle: (Boolean) -> Unit
 ) {
     Column(
@@ -102,7 +121,11 @@ private fun Options(
             .background(MaterialTheme.colorScheme.background)
     ) {
         ResumeButton { onResumeClick() }
-        // Both of these end the game in progress, so each asks with a second tap.
+        // All of these end the game in progress, so each asks with a second tap.
+        if (endActions != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            EndActions(endActions, onResignClick, onDrawClick)
+        }
         Spacer(modifier = Modifier.height(16.dp))
         ArmedButton(
             text = stringResource(id = RFrontitude.string.chess_endingscreen_dialog_button_newgame),
@@ -139,11 +162,48 @@ private fun ResumeButton(onResumeClick: () -> Unit) {
 }
 
 @Composable
-private fun ArmedButton(text: String, onClick: () -> Unit) {
+private fun EndActions(
+    endActions: GameEndActionsUi,
+    onResignClick: () -> Unit,
+    onDrawClick: () -> Unit
+) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    ArmedButton(
+        modifier = Modifier.weight(1f),
+        text = stringResource(id = endActions.resignResId),
+        onClick = onResignClick
+    )
+    if (endActions.isDrawDeclined) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = stringResource(id = endActions.drawResId),
+            textAlign = TextAlign.Center,
+            style = AppTypography500.labelSmall
+        )
+    } else {
+        ArmedButton(
+            modifier = Modifier.weight(1f),
+            text = stringResource(id = endActions.drawResId),
+            onClick = onDrawClick
+        )
+    }
+}
+
+@Composable
+private fun ArmedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 12.dp)
+) {
     AppArmedSecondaryButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+        modifier = modifier,
         text = text,
         attributes = buttonAttributes(),
         onConfirm = onClick
@@ -167,6 +227,12 @@ private fun GameMenuPreview() = AppTheme {
             onResumeClick = {},
             onNewGameClick = {},
             onExitClick = {},
+            endActions = GameEndActionsUi(
+                resignResId = RFrontitude.string.chess_gamemenu_button_resign,
+                drawResId = RFrontitude.string.chess_gamemenu_button_offerdraw
+            ),
+            onResignClick = {},
+            onDrawClick = {},
             onMoveSuggestionsSwitchToggle = {}
         )
     }

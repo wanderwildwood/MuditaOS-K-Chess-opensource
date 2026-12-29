@@ -91,9 +91,9 @@ internal class Game(
     val drawReason: DrawReason?
         get() = board.drawReason
 
-    /** The game ended because a player's time ran out, not on the board. */
+    /** How the game ended off the board, or null if it goes on or the board ended it. */
     @Volatile
-    var isEndedOnTime = false
+    var ending: GameEnding? = null
         private set
 
     suspend fun loadMoves(moves: List<String>) = withContext(ioDispatcher) {
@@ -118,11 +118,13 @@ internal class Game(
      * more. Undoing the round and starting a fresh loop puts the position back to before the
      * losing move with the same side to move, which is the point of undo for someone studying a
      * game rather than trying to win one.
+     *
+     * Only a game the board ended can be taken up again. Undo after a loss on time would hand the
+     * time back too, and a game the players ended themselves is over.
      */
     suspend fun undoRoundAndResume(): Boolean =
-        if (status in setOf(WHITE_WON, BLACK_WON, DRAW)) {
+        if (ending == null && status in setOf(WHITE_WON, BLACK_WON, DRAW)) {
             withContext(ioDispatcher) { board.undoRound() }
-            isEndedOnTime = false
             gameJob = startGame()
             setStatus(STARTED)
             true
@@ -148,20 +150,42 @@ internal class Game(
             endgameStatus != null -> setStatus(endgameStatus)
             board.moves.size != movesPlayed -> if (wasStarted) gameJob = startGame()
             else -> {
-                board.endOnTime(side)
-                whiteParticipant.abandonMove()
-                blackParticipant.abandonMove()
-                isEndedOnTime = true
-                setStatus(
-                    when {
-                        board.hasOnlyKing(side.flip()) -> DRAW
-                        side == WHITE -> BLACK_WON
-                        else -> WHITE_WON
-                    }
+                endOffTheBoard(
+                    ending = GameEnding.ON_TIME,
+                    status = if (board.hasOnlyKing(side.flip())) DRAW else wonBy(side.flip())
                 )
             }
         }
     }
+
+    /** [side] gives the game up, and the other player wins it. */
+    suspend fun giveUp(side: Side): Boolean = endByPlayers(GameEnding.RESIGNED, wonBy(side.flip()))
+
+    /** Both players leave it at a draw. */
+    suspend fun agreeDraw(): Boolean = endByPlayers(GameEnding.DRAW_AGREED, DRAW)
+
+    private suspend fun endByPlayers(ending: GameEnding, status: GameStatus): Boolean {
+        if (this.status !in setOf(STARTED, PAUSED, STOPPED) || board.isEndgame) return false
+        stopGame()
+        // The last move may have been confirmed, and have ended the game, while the loop stopped
+        val endgameStatus = board.endgameStatus
+        if (endgameStatus != null) {
+            setStatus(endgameStatus)
+            return false
+        }
+        endOffTheBoard(ending, status)
+        return true
+    }
+
+    private fun endOffTheBoard(ending: GameEnding, status: GameStatus) {
+        board.endOffTheBoard()
+        whiteParticipant.abandonMove()
+        blackParticipant.abandonMove()
+        this.ending = ending
+        setStatus(status)
+    }
+
+    private fun wonBy(side: Side) = if (side == WHITE) WHITE_WON else BLACK_WON
 
     suspend fun startIfPaused() {
         if (status == PAUSED) {

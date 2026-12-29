@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Remis: za mało figur do mata</string>
     <string name="chess_endingscreen_draw_stalemate">Remis: pat</string>
     <string name="chess_engine_unavailable">Ten telefon nie uruchomi gracza komputerowego. Gra we dwoje nadal działa.</string>
+    <string name="chess_endingscreen_youwon">Wygrana</string>
+    <string name="chess_endingscreen_youlost">Przegrana</string>
 </resources>

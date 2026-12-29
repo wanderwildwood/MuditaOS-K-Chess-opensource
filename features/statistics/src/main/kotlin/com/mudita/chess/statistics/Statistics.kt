@@ -127,10 +127,11 @@ internal fun StatisticsTopAppBar(
         onNavigationIconClick = { uiEvent(NavigationUpClicked) },
         actions = {
             if (isClearAllButtonVisible) {
-                // Statistics cannot be brought back: the button asks itself ("tap again"),
+                // Statistics cannot be brought back: the button says so and asks for a second tap,
                 // as New game and Exit do, rather than stacking a dialog over the screen.
                 AppArmedSecondaryButton(
                     text = stringResource(id = RFrontitude.string.common_topbar_button_clearall),
+                    armedText = stringResource(id = RFrontitude.string.chess_statistics_button_clearall_armed),
                     attributes = AppButtonAttributes.Small,
                     onConfirm = { uiEvent(ClearAllConfirmed) }
                 )

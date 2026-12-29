@@ -52,12 +52,7 @@ internal fun Participant(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            val participantIconResId = getParticipantIconResId(participant)
-            Image(
-                modifier = Modifier.size(34.dp),
-                painter = painterResource(id = participantIconResId),
-                contentDescription = null
-            )
+            ParticipantIcon(participant)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 modifier = if (participant.clock == null) Modifier else Modifier.weight(1f),
@@ -67,17 +62,27 @@ internal fun Participant(
                 overflow = TextOverflow.Ellipsis
             )
             if (participant.clock != null) {
-                // Digits of one width, so the rest of the time stands still as a second passes
-                Text(
-                    modifier = Modifier.padding(start = 8.dp),
-                    text = participant.clock,
-                    style = AppTypography900.displaySmall.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1
-                )
+                ParticipantClock(participant.clock)
             }
         }
     }
 }
+
+@Composable
+internal fun ParticipantIcon(participant: ParticipantUi) = Image(
+    modifier = Modifier.size(34.dp),
+    painter = painterResource(id = getParticipantIconResId(participant)),
+    contentDescription = null
+)
+
+/** The time left, in digits of one width, so the rest of it stands still as a second passes. */
+@Composable
+internal fun ParticipantClock(clock: String) = Text(
+    modifier = Modifier.padding(start = 8.dp),
+    text = clock,
+    style = AppTypography900.displaySmall.copy(fontFeatureSettings = "tnum"),
+    maxLines = 1
+)
 
 @Composable
 @DrawableRes

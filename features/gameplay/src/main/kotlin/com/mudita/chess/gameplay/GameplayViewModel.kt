@@ -94,6 +94,8 @@ internal sealed interface GameplayUiEvent {
     data object ResumeButtonClicked : GameplayUiEvent
     data object NewGameButtonClicked : GameplayUiEvent
     data object ExitButtonClicked : GameplayUiEvent
+    data object ResignButtonClicked : GameplayUiEvent
+    data object DrawButtonClicked : GameplayUiEvent
     data object EndgameNewGameButtonClicked : GameplayUiEvent
     data object EndgameMainMenuButtonClicked : GameplayUiEvent
     data object EndgameUndoButtonClicked : GameplayUiEvent
@@ -140,6 +142,12 @@ internal class GameplayViewModel(
     )
 
     private var isFinishedGameLeft = false
+
+    /** The result of a game ended by word is recorded as it ends, so it cannot be taken up again. */
+    private var isResultRecorded = false
+
+    /** After how many moves the computer last declined a draw: asked again only once it has moved on. */
+    private var drawDeclinedAfterMoves = -1
 
     /** The saved game is there but could not be read: it is kept until the person discards it. */
     @Volatile
@@ -280,10 +288,21 @@ internal class GameplayViewModel(
                 sideToMove = boardState.sideToMove,
                 isMoveSuggestionsOn = gameOptions.isMoveSuggestionsOn,
                 isPromotionManualConfirmationRequired = boardState.isPromotionManualConfirmationRequired,
-                checkInfo = boardState.checkInfo
+                checkInfo = boardState.checkInfo,
+                endActions = mapper.toEndActions(
+                    sideToMove = boardState.sideToMove,
+                    movesPlayed = boardState.moves.size,
+                    isTwoPlayerMode = isTwoPlayerMode,
+                    isDrawDeclined = drawDeclinedAfterMoves == boardState.moves.size
+                )
             )
         }
-        val endgame = mapper.toEndgameUi(gameStatus, game.drawReason, isOnTime = game.isEndedOnTime)
+        val endgame = mapper.toEndgameUi(
+            status = gameStatus,
+            drawReason = game.drawReason,
+            ending = game.ending,
+            playerSide = bottomSide.takeUnless { isTwoPlayerMode }
+        )
         val isCompleteRoundMovesCountReached = boardState.moves.size >= COMPLETE_ROUND_MOVES_COUNT
         val isUndoMovesCountReached = boardState.moves.size >= game.board.movesPerUndo
         // Only relevant in vs-computer mode: true when the computer plays White and has already made
@@ -300,7 +319,7 @@ internal class GameplayViewModel(
             ),
             isConfirmMoveButtonVisible = boardState.isMoveManualConfirmationRequired,
             isGameMovesButtonVisible = isCompleteRoundMovesCountReached,
-            isUndoMoveButtonVisible = isUndoMovesCountReached || topSideMovedFirst,
+            isUndoMoveButtonVisible = game.ending == null && (isUndoMovesCountReached || topSideMovedFirst),
             dialog = dialog,
             endgame = endgame
         )
@@ -371,6 +390,7 @@ internal class GameplayViewModel(
         collectNewGameClicks()
         collectExitGameClicks()
         collectEndgameClicks()
+        collectResignAndDrawClicks()
         collectMoveSuggestionsSwitchToggles()
         collectEvents(uiEvents.undoMoveClicks) { game.undoMove() }
         collectEvents(
@@ -427,12 +447,48 @@ internal class GameplayViewModel(
         }
     }
 
+    /** One collector for both, so a draw and a resignation tapped together cannot both be recorded. */
+    private fun collectResignAndDrawClicks() = collectEvents(
+        merge(uiEvents.resignClicks, uiEvents.drawClicks)
+    ) { click ->
+        if (game.board.moves.isEmpty()) return@collectEvents
+        val isEnded = when {
+            click == GameplayUiEvent.ResignButtonClicked ->
+                game.giveUp(if (isTwoPlayerMode) game.board.sideToMove else bottomSide)
+            isTwoPlayerMode || isDrawAccepted() -> game.agreeDraw()
+            else -> {
+                declineDraw()
+                false
+            }
+        }
+        if (isEnded) {
+            isResultRecorded = true
+            addGameToStatistics()
+            removeCurrentGameUseCase()
+        }
+    }
+
+    /**
+     * The engine only names its best move and has no opinion on a draw, so the computer goes by a
+     * plain rule: it agrees once the game is well on its way and it has no more pieces than the
+     * player.
+     */
+    private fun isDrawAccepted(): Boolean =
+        game.board.moves.size >= DRAW_ACCEPTED_FROM_MOVES && game.board.material(topSide) <= game.board.material(bottomSide)
+
+    private fun declineDraw() {
+        drawDeclinedAfterMoves = game.board.moves.size
+        updateUi(game.status, game.board.state)
+    }
+
     private suspend fun leaveFinishedGame(): Boolean {
         val isFinished = game.status in setOf(GameStatus.WHITE_WON, GameStatus.BLACK_WON, GameStatus.DRAW)
         if (!isFinished || isFinishedGameLeft) return false
         isFinishedGameLeft = true
-        addGameToStatistics()
-        removeCurrentGameUseCase()
+        if (!isResultRecorded) {
+            addGameToStatistics()
+            removeCurrentGameUseCase()
+        }
         return true
     }
 
@@ -506,8 +562,8 @@ internal class GameplayViewModel(
         if (isTwoPlayerMode) return
 
         val type = when (game.status) {
-            GameStatus.WHITE_WON,
-            GameStatus.BLACK_WON -> if (game.board.state.sideToMove == bottomSide) WON else LOST
+            GameStatus.WHITE_WON -> if (bottomSide == WHITE) WON else LOST
+            GameStatus.BLACK_WON -> if (bottomSide == WHITE) LOST else WON
 
             GameStatus.DRAW -> DRAW
             else -> throw IllegalStateException("Game is not finished and has ${game.status} status")
@@ -608,5 +664,9 @@ internal class GameplayViewModel(
     companion object {
         @VisibleForTesting
         const val KEY_GAME_STARTED_BEFORE = "GAME_STARTED_BEFORE"
+
+        /** Twenty moves by each side. */
+        @VisibleForTesting
+        const val DRAW_ACCEPTED_FROM_MOVES = 40
     }
 }

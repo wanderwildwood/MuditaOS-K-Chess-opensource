@@ -283,7 +283,7 @@ internal class GameTest {
     @Test
     fun `running out of time loses, or draws against a lone king`() = runTest {
         every { board.moves } returns emptyList()
-        every { board.endOnTime(any()) } returns Unit
+        every { board.endOffTheBoard() } returns Unit
         every { board.hasOnlyKing(BLACK) } returnsMany listOf(false, true)
 
         val lost = Game(board, whiteParticipant, blackParticipant, UnconfinedTestDispatcher())
@@ -294,7 +294,7 @@ internal class GameTest {
         drawn.endOnTime(WHITE, movesPlayed = 0)
 
         assertThat(lost.status).isEqualTo(BLACK_WON)
-        assertThat(lost.isEndedOnTime).isTrue()
+        assertThat(lost.ending).isEqualTo(GameEnding.ON_TIME)
         assertThat(drawn.status).isEqualTo(DRAW)
     }
 
@@ -306,7 +306,7 @@ internal class GameTest {
         tested.endOnTime(WHITE, movesPlayed = 0)
 
         assertThat(tested.status).isEqualTo(STARTED)
-        assertThat(tested.isEndedOnTime).isFalse()
+        assertThat(tested.ending).isNull()
         coVerify(exactly = 2) { whiteParticipant.doMove() }
     }
 
@@ -317,5 +317,38 @@ internal class GameTest {
         tested.endOnTime(WHITE, movesPlayed = 0)
 
         assertThat(tested.status).isEqualTo(STOPPED)
+    }
+
+    @Test
+    fun `resigning hands the game to the other player and nothing takes it back`() = runTest {
+        every { board.endOffTheBoard() } returns Unit
+        tested.start()
+        tested.stop()
+
+        assertThat(tested.giveUp(WHITE)).isTrue()
+
+        assertThat(tested.status).isEqualTo(BLACK_WON)
+        assertThat(tested.ending).isEqualTo(GameEnding.RESIGNED)
+        assertThat(tested.undoRoundAndResume()).isFalse()
+        assertThat(tested.agreeDraw()).isFalse()
+        assertThat(tested.status).isEqualTo(BLACK_WON)
+    }
+
+    @Test
+    fun `agreeing a draw ends the game as a draw`() = runTest {
+        every { board.endOffTheBoard() } returns Unit
+        tested.start()
+        tested.stop()
+
+        assertThat(tested.agreeDraw()).isTrue()
+
+        assertThat(tested.status).isEqualTo(DRAW)
+        assertThat(tested.ending).isEqualTo(GameEnding.DRAW_AGREED)
+    }
+
+    @Test
+    fun `a game that has not begun cannot be resigned`() = runTest {
+        assertThat(tested.giveUp(WHITE)).isFalse()
+        assertThat(tested.status).isEqualTo(CREATED)
     }
 }

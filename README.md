@@ -36,7 +36,7 @@ later, Supernote's tablets among them.
 
 ## Where it comes from
 
-Chess+ began as Mudita's own Chess app for the Kompakt, which Mudita published at
+Chess+ is an unofficial fork, not affiliated with Mudita. It began as Mudita's own Chess app for the Kompakt, which Mudita published at
 [mudita/MuditaOS-K-Chess-opensource](https://github.com/mudita/MuditaOS-K-Chess-opensource).
 The board, the pieces, the engine levels, the statistics and most of the code are theirs. What
 is added here is the second player, undo after a finished game, the result moved off the

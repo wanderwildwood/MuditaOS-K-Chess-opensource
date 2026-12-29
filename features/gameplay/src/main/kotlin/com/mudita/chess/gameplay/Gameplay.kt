@@ -136,7 +136,8 @@ private fun GameplayScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 12.dp, horizontal = 16.dp),
-                        endgame = endgame
+                        endgame = endgame,
+                        participant = uiState.bottomParticipant
                     )
                 } else {
                     Participant(

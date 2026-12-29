@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Remise: te weinig stukken voor schaakmat</string>
     <string name="chess_endingscreen_draw_stalemate">Remise: pat</string>
     <string name="chess_engine_unavailable">Deze telefoon kan de computerspeler niet starten. Met twee spelers werkt het nog.</string>
+    <string name="chess_endingscreen_youwon">U hebt gewonnen</string>
+    <string name="chess_endingscreen_youlost">U hebt verloren</string>
 </resources>

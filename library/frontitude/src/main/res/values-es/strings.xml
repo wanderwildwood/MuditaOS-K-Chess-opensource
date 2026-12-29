@@ -60,4 +60,6 @@
     <string name="chess_endingscreen_draw_material">Tablas: faltan piezas para dar mate</string>
     <string name="chess_endingscreen_draw_stalemate">Tablas: rey ahogado</string>
     <string name="chess_engine_unavailable">Este teléfono no puede ejecutar al jugador de la computadora. El modo de dos jugadores sigue funcionando.</string>
+    <string name="chess_endingscreen_youwon">Has ganado</string>
+    <string name="chess_endingscreen_youlost">Has perdido</string>
 </resources>
