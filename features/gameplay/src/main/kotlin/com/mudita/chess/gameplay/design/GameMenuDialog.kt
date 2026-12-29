@@ -176,6 +176,7 @@ private fun EndActions(
     ArmedButton(
         modifier = Modifier.weight(1f),
         text = stringResource(id = endActions.resignResId),
+        armedText = stringResource(id = RFrontitude.string.chess_common_button_tapagain_short),
         onClick = onResignClick
     )
     if (endActions.isDrawDeclined) {
@@ -189,6 +190,7 @@ private fun EndActions(
         ArmedButton(
             modifier = Modifier.weight(1f),
             text = stringResource(id = endActions.drawResId),
+            armedText = stringResource(id = RFrontitude.string.chess_common_button_tapagain_short),
             onClick = onDrawClick
         )
     }
@@ -200,12 +202,14 @@ private fun ArmedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 12.dp)
+        .padding(horizontal = 12.dp),
+    armedText: String = stringResource(RFrontitude.string.chess_common_button_tapagain, text)
 ) {
     AppArmedSecondaryButton(
         modifier = modifier,
         text = text,
         attributes = buttonAttributes(),
+        armedText = armedText,
         onConfirm = onClick
     )
 }
